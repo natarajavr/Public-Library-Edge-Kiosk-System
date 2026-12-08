@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LibraEdge – Public-Library Edge Kiosk System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <!-- Vibrant Gradient Header Navbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="mobileMenuBtn" class="menu-toggle" aria-label="Toggle Menu">☰</button>
+      <div class="brand">
+        <span class="brand-logo">📚</span>
+        <div>
+          <h1>LibraEdge</h1>
+          <p class="subtitle">Public-Library Edge Kiosk System • Module IV Case Study 20</p>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-demo-quick" onclick="switchSection('demo'); runFullDemo();">⚡ Run Full Demo</button>
+      <div id="navAuthBadge" class="auth-pill logged-out">
+        <span class="dot"></span>
+        <span id="navAuthText">Not Logged In</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-group-title">Overview</div>
+      <button class="nav-item active" data-section="dashboard">📊 Dashboard</button>
+      <button class="nav-item" data-section="demo">🚀 Demo Runner</button>
+
+      <div class="sidebar-group-title">Edge &amp; Encryption</div>
+      <button class="nav-item" data-section="kiosk">🖥️ Kiosk Simulator</button>
+      <button class="nav-item" data-section="records">🔐 Encrypted Records</button>
+      <button class="nav-item" data-section="search">🔎 SSE Search</button>
+
+      <div class="sidebar-group-title">Access &amp; Sharing</div>
+      <button class="nav-item" data-section="abe">🛡️ Access Control (ABE)</button>
+      <button class="nav-item" data-section="pre">🔄 Inter-Library (PRE)</button>
+      <button class="nav-item" data-section="stats">📈 Statistics (FE + HE)</button>
+
+      <div class="sidebar-group-title">Security &amp; Privacy</div>
+      <button class="nav-item" data-section="honey">🍯 Honey PIN Vault</button>
+      <button class="nav-item" data-section="auth">🪪 Auth &amp; Handover</button>
+      <button class="nav-item" data-section="anomaly">🚨 Anomaly Monitor</button>
+      <button class="nav-item" data-section="privacy">🕵️ Privacy Audit</button>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+
+      <!-- 1. DASHBOARD -->
+      <section id="section-dashboard" class="page-section active">
+        <div class="section-header">
+          <div>
+            <h2>Library Edge Overview</h2>
+            <p>Real-time encrypted borrowing telemetry across 3 branches &amp; 4 kiosks</p>
+          </div>
+          <button class="btn btn-primary" onclick="refreshDashboard()">↻ Refresh Metrics</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card accent-aes">
+            <div class="kpi-icon">🔐</div>
+            <div>
+              <div class="kpi-label">Encrypted Records</div>
+              <div id="kpiRecords" class="kpi-value">0</div>
+            </div>
+          </div>
+          <div class="kpi-card accent-ibe">
+            <div class="kpi-icon">🏛️</div>
+            <div>
+              <div class="kpi-label">Library Branches</div>
+              <div id="kpiBranches" class="kpi-value">3</div>
+            </div>
+          </div>
+          <div class="kpi-card accent-fe">
+            <div class="kpi-icon">🖥️</div>
+            <div>
+              <div class="kpi-label">Active Kiosks</div>
+              <div id="kpiKiosks" class="kpi-value">4</div>
+            </div>
+          </div>
+          <div class="kpi-card accent-anomaly">
+            <div class="kpi-icon">⛔</div>
+            <div>
+              <div class="kpi-label">Quarantined Kiosks</div>
+              <div id="kpiQuarantined" class="kpi-value">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card accent-fe">
+            <div class="card-header">
+              <h3>📊 Popular Titles (Functional Encryption)</h3>
+              <span class="badge badge-green">FE fk_popular</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="popularChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card accent-he">
+            <div class="card-header">
+              <h3>🍩 Loans per Branch (Paillier HE)</h3>
+              <span class="badge badge-pink">HE Sum</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="branchChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card accent-ibe">
+          <div class="card-header">
+            <h3>🪪 Quick IBE Temporary-Identity Receipt Check (Step 4)</h3>
+            <span class="badge badge-blue">HKDF Sim-IBE</span>
+          </div>
+          <p class="muted">Kiosks encrypt receipts to rotating temporary identities (e.g. <code>reader-tmp-...@branchCentral#2026-12</code>). Note: Production uses Boneh-Franklin pairing-based IBE.</p>
+          <div class="inline-actions">
+            <button class="btn btn-blue" onclick="runIbePreview()">Extract PKG Key &amp; Decrypt Latest IBE Receipt</button>
+          </div>
+          <pre id="ibePreviewOut" class="code-box hidden"></pre>
+        </div>
+      </section>
+
+      <!-- 2. KIOSK SIMULATOR -->
+      <section id="section-kiosk" class="page-section">
+        <div class="section-header">
+          <div>
+            <h2>Kiosk Borrowing Simulator (Steps 1–3, 12)</h2>
+            <p>Create a borrowing event on a kiosk and watch AES-256-GCM + HMAC-SHA256 + Privacy Minimisation</p>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card accent-aes">
+            <div class="card-header">
+              <h3>🖥️ Submit Kiosk Borrowing Event</h3>
+              <span class="badge badge-teal">AES-256-GCM + HMAC</span>
+            </div>
+            <form id="kioskForm" onsubmit="submitKioskEvent(event)">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="kTitle">Book Title</label>
+                  <input id="kTitle" type="text" value="Wings of Fire" required />
+                </div>
+                <div class="form-group">
+                  <label for="kSubject">Subject / Tags</label>
+                  <input id="kSubject" type="text" value="Biography Science Inspiration" required />
+                </div>
+                <div class="form-group">
+                  <label for="kBranch">Branch (Coarse Location)</label>
+                  <select id="kBranch">
+                    <option value="Central">Central</option>
+                    <option value="North">North</option>
+                    <option value="South">South</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="kKioskId">Kiosk Terminal</label>
+                  <select id="kKioskId">
+                    <option value="kiosk-central-01">kiosk-central-01 (Central)</option>
+                    <option value="kiosk-central-02">kiosk-central-02 (Central)</option>
+                    <option value="kiosk-north-01">kiosk-north-01 (North)</option>
+                    <option value="kiosk-south-01">kiosk-south-01 (South)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="kLoanDays">Loan Duration (Days)</label>
+                  <input id="kLoanDays" type="number" min="1" max="60" value="14" required />
+                </div>
+                <div class="form-group">
+                  <label for="kReaderCard">Patron Card (Never Stored!)</label>
+                  <input id="kReaderCard" type="text" value="CARD-88412-SECRET" />
+                </div>
+              </div>
+              <div class="checkbox-row">
+                <label><input id="kTamper" type="checkbox" /> Simulate Ciphertext Tampering (HMAC Fail)</label>
+                <label><input id="kOddHour" type="checkbox" /> Simulate 02:00 AM Odd Hour</label>
+              </div>
+              <button type="submit" class="btn btn-teal">🔒 Encrypt, Sign &amp; Send to Edge</button>
+            </form>
+          </div>
+
+          <div class="card accent-ibe">
+            <div class="card-header">
+              <h3>⚡ Plaintext → Ciphertext → HMAC Pipeline</h3>
+              <span class="badge badge-blue">Live Output</span>
+            </div>
+            <div id="kioskPipelineOutput" class="pipeline-box">
+              <p class="muted">Submit an event on the left to inspect the cryptographic transformation and PII stripping.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. ENCRYPTED RECORDS -->
+      <section id="section-records" class="page-section">
+        <div class="section-header">
+          <div>
+            <h2>Edge Ciphertext Vault (SQLite)</h2>
+            <p>Only AES-256-GCM ciphertexts, HMAC tags, and minimized metadata are stored—zero plaintext titles</p>
+          </div>
+          <button class="btn btn-primary" onclick="loadRecords()">↻ Reload Table</button>
+        </div>
+
+        <div class="card accent-aes">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Branch</th>
+                  <th>Kiosk</th>
+                  <th>Pseudonym</th>
+                  <th>IBE Temp ID</th>
+                  <th>Ciphertext (Truncated)</th>
+                  <th>HMAC-SHA256</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="recordsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. SSE SEARCH -->
+      <section id="section-search" class="page-section">
+        <div class="section-header">
+          <div>
+            <h2>Searchable Symmetric Encryption (Step 9)</h2>
+            <p>Librarians submit HMAC trapdoor tokens; the edge matches encrypted indexes without learning the keyword</p>
+          </div>
+        </div>
+
+        <div class="card accent-sse">
+          <div class="card-header">
+            <h3>🔎 Encrypted Keyword Search</h3>
+            <span class="badge badge-cyan">HMAC-SSE Trapdoor</span>
+          </div>
+          <div class="search-bar">
+            <input id="sseKeyword" type="text" placeholder="Enter title or subject keyword (e.g. Wings, Clean, Science, Habits)..." value="Wings" />
+            <button class="btn btn-cyan" onclick="runSseSearch()">Generate Trapdoor &amp; Search</button>
+          </div>
+          <div id="sseResultBox" class="result-area"></div>
+        </div>
+      </section>
+
+      <!-- 5. ABE ACCESS CONTROL -->
+      <section id="section-abe" class="page-section">
+        <div class="section-header">
+          <div>
+            <h2>Attribute-Based Encryption: "Librarian AND Branch" (Step 5)</h2>
+            <p>Only keys bound to <code>role=Librarian</code> AND the matching record branch can decrypt</p>
+          </div>
+        </div>
+
+        <div class="card accent-abe">
+          <div class="card-header">
+            <h3>🛡️ Policy Enforcement Simulator</h3>
+            <span class="badge badge-violet">CP-ABE Policy</span>
+          </div>
+          <div class="form-grid three-col">
+            <div class="form-group">
+              <label for="abeRecordId">Target Record ID</label>
+              <input id="abeRecordId" type="number" min="1" value="1" />
+            </div>
+            <div class="form-group">
+              <label for="abeRole">User Role Attribute</label>
+              <select id="abeRole">
+                <option value="Librarian">Librarian</option>
+                <option value="InterLibrary">InterLibrary</option>
+                <option value="Patron">Patron</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="abeBranch">User Branch Attribute</label>
+              <select id="abeBranch">
+                <option value="Central">Central</option>
+                <option value="North">North</option>
+                <option value="South">South</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-violet" onclick="testAbeDecrypt()">🔑 Attempt ABE Decryption</button>
+          <div id="abeResultBox" class="result-area"></div>
+        </div>
+      </section>
+
+      <!-- 6. PRE INTER-LIBRARY SHARE -->
+      <section id="section-pre" class="page-section">
+        <div class="section-header">
+          <div>
+            <h2>Proxy Re-Encryption Inter-Library Share (Step 6)</h2>
+            <p>ElGamal-style PRE lets the edge transform ciphertexts from Library A to Library B without seeing plaintext</p>
+          </div>
+        </div>
+
+        <div class="card accent-pre">
+          <div class="card-header">
+            <h3>🔄 Blind Edge Re-Encryption Flow</h3>
+            <span class="badge badge-orange">ElGamal-1536 PRE</span>
+          </div>
+          <div class="pre-steps-visual">
+            <div class="pre-node"><strong>1. Library A</strong><span>Encrypts under pk_A</span></div>
+            <div class="pre-arrow">➔</div>
+            <div class="pre-node"><strong>2. Re-KeyGen</strong><span>rk(A → B)</span></div>
+            <div class="pre-arrow">➔</div>
+            <div class="pre-node"><strong>3. Untrusted Edge</strong><span>Transforms c1' = c1^rk</span></div>
+            <div class="pre-arrow">➔</div>
+            <div class="pre-node"><strong>4. Partner Library B</strong><span>Decrypts with sk_B</span></div>
+          </div>
+          <div class="inline-actions">
+            <button class="btn btn-orange" onclick="issuePreRekey()">1. Issue Re-Encryption Key rk(A → B)</button>
+            <input id="preRecordId" type="number" min="1" value="1" class="small-input" title="Record ID" />
+            <button class="btn btn-primary" onclick="runPreShare()">2. Re-Encrypt &amp; Share to Library B</button>
+          </div>
+          <div id="preResultBox" class="result-area"></div>
+        </div>
+      </section>
+
+      <!-- 7. STATISTICS (FE + HE) -->
+      <section id="section-stats" class="page-section">
+        <div class="section-header">
+          <div>
+            <h2>Privacy-Preserving Analytics: FE &amp; Paillier HE (Steps 7 &amp; 10)</h2>
+            <p>Compute aggregate insights without decrypting individual patron records</p>
+          </div>
+          <button class="btn btn-primary" onclick="loadStatsSection()">↻ Recompute All</button>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card accent-fe">
+            <div class="card-header">
+              <h3>🧮 Functional Encryption (FE)</h3>
+              <span class="badge badge-green">Aggregate-Only Keys</span>
+            </div>
+            <div id="feStatsBox" class="result-area">Loading...</div>
+          </div>
+
+          <div class="card accent-he">
+            <div class="card-header">
+              <h3>➕ Paillier Homomorphic Encryption (HE)</h3>
+              <span class="badge badge-pink">phe Library</span>
+            </div>
+            <div id="heStatsBox" class="result-area">Loading...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. HONEY PIN DEMO -->
+      <section id="section-honey" class="page-section">
+        <div class="section-header">
+          <div>
+            <h2>Honey Encryption Kiosk PIN Vault (Step 8)</h2>
+            <p>Every wrong PIN guess decrypts to a plausible fake PIN &amp; kiosk profile—brute force reveals nothing</p>
+          </div>
+        </div>
+
+        <div class="card accent-honey">
+          <div class="card-header">
+            <h3>🍯 Test Kiosk PIN Vault (Real Demo PIN: <code>4829</code>)</h3>
+            <span class="badge badge-yellow">DTE Honey Vault</span>
+          </div>
+          <div class="search-bar">
+            <input id="honeyPinInput" type="text" maxlength="4" value="1234" placeholder="4-digit PIN guess" />
+            <button class="btn btn-yellow" onclick="tryHoneyPin()">Try PIN</button>
+            <button class="btn btn-primary" onclick="demoThreeWrongPins()">Demo 3 Wrong PINs</button>
+          </div>
+          <div id="honeyResultBox" class="result-area"></div>
+        </div>
+      </section>
+
+      <!-- 9. AUTH & HANDOVER -->
+      <section id="section-auth" class="page-section">
+        <div class="section-header">
+          <div>
+            <h2>Authentication, City JWT &amp; Mobile Handover (Step 11)</h2>
+            <p>Single-domain session login, PyJWT HS256 cross-service tokens, and one-time QR ticket handover</p>
+          </div>
+        </div>
+
+        <div class="three-col-cards">
+          <div class="card accent-auth">
+            <div class="card-header">
+              <h3>🔐 1. Library Session Login</h3>
+              <span class="badge badge-indigo">Cookie Session</span>
+            </div>
+            <div class="demo-creds">
+              <button class="chip" onclick="fillLogin('librarian.central','libra123')">librarian.central / libra123</button>
+              <button class="chip" onclick="fillLogin('librarian.north','north123')">librarian.north / north123</button>
+              <button class="chip" onclick="fillLogin('interlibrary.staff','partner123')">interlibrary.staff / partner123</button>
+            </div>
+            <div class="form-group">
+              <label for="authUser">Username</label>
+              <input id="authUser" type="text" value="librarian.central" />
+            </div>
+            <div class="form-group">
+              <label for="authPass">Password</label>
+              <input id="authPass" type="password" value="libra123" />
+            </div>
+            <div class="inline-actions">
+              <button class="btn btn-indigo" onclick="loginSession()">Login</button>
+              <button class="btn btn-outline" onclick="logoutSession()">Logout</button>
+            </div>
+            <div id="authSessionBox" class="result-area"></div>
+          </div>
+
+          <div class="card accent-auth">
+            <div class="card-header">
+              <h3>🪪 2. City-Service JWT</h3>
+              <span class="badge badge-indigo">PyJWT HS256</span>
+            </div>
+            <p class="muted">Issue a short-lived signed JWT for cross-service municipal library APIs.</p>
+            <button class="btn btn-indigo" onclick="generateCityJwt()">Generate &amp; Decode JWT</button>
+            <div id="jwtBox" class="result-area"></div>
+          </div>
+
+          <div class="card accent-auth">
+            <div class="card-header">
+              <h3>📱 3. Mobile Ticket Handover</h3>
+              <span class="badge badge-indigo">One-Time QR</span>
+            </div>
+            <div class="inline-actions">
+              <button class="btn btn-indigo" onclick="generateHandoverTicket()">Generate Ticket + QR</button>
+            </div>
+            <div id="ticketQrBox" class="qr-box"></div>
+            <div class="search-bar" style="margin-top:10px;">
+              <input id="redeemTicketInput" type="text" placeholder="LBR-XXXXXX-XXXXXX" />
+              <button class="btn btn-primary" onclick="redeemHandoverTicket()">Redeem</button>
+            </div>
+            <div id="redeemResultBox" class="result-area"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. ANOMALY MONITOR -->
+      <section id="section-anomaly" class="page-section">
+        <div class="section-header">
+          <div>
+            <h2>Kiosk Anomaly Monitor &amp; Quarantine (Step 13)</h2>
+            <p>Z-score burst detection, repeated HMAC failures, odd-hour activity, and PIN brute-force blocking</p>
+          </div>
+          <div class="inline-actions">
+            <button class="btn btn-outline" onclick="resetAnomalies()">♻️ Reset All Kiosks</button>
+            <button class="btn btn-primary" onclick="loadAnomalyStatus()">↻ Refresh</button>
+          </div>
+        </div>
+
+        <div class="card accent-anomaly" style="margin-bottom: 18px;">
+          <div class="card-header">
+            <h3>⚔️ Attack Simulator</h3>
+            <span class="badge badge-red">Auto-Quarantine Test</span>
+          </div>
+          <div class="inline-actions">
+            <button class="btn btn-red" onclick="simulateAttack('hmac_tamper')">Simulate Tampered HMAC Attack</button>
+            <button class="btn btn-red" onclick="simulateAttack('burst')">Simulate Burst Flood (Z-Score)</button>
+            <button class="btn btn-red" onclick="simulateAttack('odd_hour')">Simulate 02:00 AM Odd-Hour Attack</button>
+            <button class="btn btn-red" onclick="simulateAttack('pin_bruteforce')">Simulate PIN Brute-Force</button>
+          </div>
+          <div id="attackTraceBox" class="result-area"></div>
+        </div>
+
+        <div id="kioskTilesGrid" class="kpi-grid"></div>
+
+        <div class="card accent-anomaly" style="margin-top: 18px;">
+          <div class="card-header">
+            <h3>📜 Security Alert Feed</h3>
+            <span class="badge badge-red">Live Telemetry</span>
+          </div>
+          <div id="anomalyAlertsList" class="alerts-list"></div>
+        </div>
+      </section>
+
+      <!-- 11. PRIVACY AUDIT -->
+      <section id="section-privacy" class="page-section">
+        <div class="section-header">
+          <div>
+            <h2>Reader Privacy Audit (Step 12)</h2>
+            <p>Live verification over stored SQLite columns proving what IS and IS NOT persisted</p>
+          </div>
+          <button class="btn btn-primary" onclick="loadPrivacyAudit()">↻ Run Live Audit</button>
+        </div>
+        <div id="privacyAuditBox"></div>
+      </section>
+
+      <!-- 12. DEMO RUNNER -->
+      <section id="section-demo" class="page-section">
+        <div class="section-header">
+          <div>
+            <h2>Automated End-to-End Demo Runner (Step 14)</h2>
+            <p>Executes: Kiosk → Edge HMAC Verify → SSE Search → FE &amp; HE Stats → PRE Share → Attack Quarantine</p>
+          </div>
+          <button id="runDemoBtn" class="btn btn-demo-quick" onclick="runFullDemo()">▶ Run Full Demo</button>
+        </div>
+
+        <div class="card accent-auth">
+          <div class="progress-track">
+            <div id="demoProgressBar" class="progress-fill" style="width: 0%;"></div>
+          </div>
+          <div id="demoConsole" class="demo-console">
+            <div class="log-line muted">Click "▶ Run Full Demo" to execute all 6 pipeline stages step by step...</div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
